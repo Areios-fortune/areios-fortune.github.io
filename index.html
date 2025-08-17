@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asisten Belajar Multi-Pelajaran</title> <!-- Judul telah diubah di sini -->
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #e0f2f7; /* Light blue background */
+        }
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            border-radius: 1.5rem; /* More rounded */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            background-color: #ffffff;
+        }
+        .file-info-bar {
+            background-color: #e0f2f7;
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid #cbd5e1;
+            font-size: 0.875rem;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 1.5rem 1.5rem 0 0; /* Match container top corners */
+        }
+        .file-info-bar.hidden {
+            display: none;
+        }
+        .file-name {
+            flex-grow: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 0.5rem;
+            font-weight: 500;
+        }
+        .clear-file-button {
+            background: none;
+            border: none;
+            color: #ef4444; /* Red for clear */
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0 0.2rem;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .clear-file-button:hover {
+            color: #dc2626;
+        }
+        .chat-messages {
+            flex-grow: 1;
+            padding: 1.5rem; /* Increased padding */
+            overflow-y: auto;
+            background-color: #f8fafc; /* Lighter background for messages */
+            scroll-behavior: smooth;
+        }
+        .message-bubble {
+            max-width: 85%; /* Wider bubbles */
+            margin-bottom: 0.75rem; /* More space between bubbles */
+            padding: 0.8rem 1.2rem; /* Adjusted padding */
+            border-radius: 1.25rem; /* Rounded corners */
+            line-height: 1.5; /* Better readability */
+            word-wrap: break-word; /* Ensure long words wrap */
+        }
+        .user-message {
+            background-color: #3b82f6; /* Blue */
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 0.5rem; /* Sharper edge for user */
+        }
+        .bot-message {
+            background-color: #e2e8f0; /* Light gray */
+            color: #334155; /* Darker text */
+            margin-right: auto;
+            border-bottom-left-radius: 0.5rem; /* Sharper edge for bot */
+        }
+        .chat-input-area {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid #e2e8f0;
+            background-color: #ffffff;
+        }
+        .chat-input {
+            flex-grow: 1;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .chat-input:focus {
+            border-color: #3b82f6;
+        }
+        .send-button {
+            margin-left: 0.75rem;
+            background-color: #10b981; /* Green for send */
+            color: white;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .send-button:hover {
+            background-color: #059669;
+            transform: translateY(-1px);
+        }
+        .send-button:active {
+            transform: translateY(1px);
+        }
+        .lesson-button {
+            background-color: #8b5cf6; /* Purple for lessons */
+            color: white;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-right: 0.75rem; /* Space from send button */
+        }
+        .lesson-button:hover {
+            background-color: #7c3aed;
+            transform: translateY(-1px);
+        }
+        .lesson-button:active {
+            transform: translateY(1px);
+        }
+        .file-upload-button {
+            background-color: #f59e0b; /* Amber for file upload */
+            color: white;
+            border-radius: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-right: 0.75rem; /* Space from lesson button */
+            display: flex; /* To center the plus sign */
+            align-items: center;
+            justify-content: center;
+            width: 45px; /* Fixed width for a square-ish button */
+            height: 45px; /* Fixed height */
+            font-size: 1.5rem; /* Larger plus sign */
+            line-height: 1; /* Adjust line height for centering */
+        }
+        .file-upload-button:hover {
+            background-color: #d97706;
+            transform: translateY(-1px);
+        }
+        .file-upload-button:active {
+            transform: translateY(1px);
+        }
+
+        /* Mini pop-up for subjects */
+        .subject-popup {
+            position: absolute;
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            width: 250px;
+            max-height: 300px;
+            overflow-y: auto;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            display: none; /* Hidden by default */
+        }
+        .subject-item {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-bottom: 0.25rem;
+            color: #334155;
+            font-weight: 500;
+        }
+        .subject-item:hover {
+            background-color: #e0f2f7; /* Light blue on hover */
+        }
+        .subject-item:last-child {
+            margin-bottom: 0;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            z-index: 999;
+            display: none; /* Hidden by default */
+        }
+        .loading-indicator {
+            display: none;
+            position: absolute;
+            bottom: 6rem; /* Adjust based on input area height */
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.5rem 1rem;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            z-index: 10;
+        }
+
+        /* Custom Modal for alerts */
+        .custom-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            display: none;
+        }
+        .custom-modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            position: relative;
+        }
+        .custom-modal-close {
+            position: absolute;
+            top: 0.75rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #64748b;
+        }
+        .custom-modal-close:hover {
+            color: #1e293b;
+        }
+        .custom-modal-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 1rem;
+        }
+        .custom-modal-body {
+            font-size: 1rem;
+            color: #475569;
+            margin-bottom: 1.5rem;
+        }
+        .custom-modal-button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .custom-modal-button:hover {
+            background-color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="file-info-bar hidden" id="file-info-bar">
+            <span id="selected-file-name" class="file-name"></span>
+            <button id="clear-file-button" class="clear-file-button">&times;</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <!-- Initial bot message -->
+            <div class="message-bubble bot-message">
+                Halo! Saya adalah guru multi-pelajaran Anda. Bagaimana saya bisa membantu Anda belajar hari ini? Anda bisa memulai dengan mengetik pertanyaan, memilih pelajaran dari tombol "Pelajaran", atau mengunggah file gambar/teks untuk dianalisis dengan tombol "+".
+            </div>
+        </div>
+        <div class="loading-indicator" id="loading-indicator">Mengetik...</div>
+        <div class="chat-input-area">
+            <button id="lesson-button" class="lesson-button">Pelajaran</button>
+            <button id="file-upload-button" class="file-upload-button">+</button>
+            <!-- Updated accept attribute to allow all text and image types -->
+            <input type="file" id="file-input" accept="text/*, image/*" class="hidden">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Ketik pesan Anda...">
+            <button id="send-button" class="send-button">Kirim</button>
+        </div>
+    </div>
+
+    <!-- Mini Pop-up for Subjects -->
+    <div class="overlay" id="overlay"></div>
+    <div class="subject-popup" id="subject-popup">
+        <h3 class="text-lg font-semibold mb-3 text-center text-gray-800">Pilih Mata Pelajaran</h3>
+        <div id="subject-list">
+            <!-- Subjects will be dynamically loaded here -->
+        </div>
+    </div>
+
+    <!-- Custom Modal for Alerts -->
+    <div class="custom-modal-overlay" id="custom-modal-overlay">
+        <div class="custom-modal-content">
+            <span class="custom-modal-close" id="custom-modal-close">&times;</span>
+            <h3 class="custom-modal-title" id="custom-modal-title"></h3>
+            <p class="custom-modal-body" id="custom-modal-body"></p>
+            <button class="custom-modal-button" id="custom-modal-ok-button">OK</button>
+        </div>
+    </div>
+
+    <script type="module">
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const sendButton = document.getElementById('send-button');
+        const lessonButton = document.getElementById('lesson-button');
+        const subjectPopup = document.getElementById('subject-popup');
+        const subjectList = document.getElementById('subject-list');
+        const overlay = document.getElementById('overlay');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        // New DOM elements for file upload
+        const fileUploadButton = document.getElementById('file-upload-button');
+        const fileInput = document.getElementById('file-input');
+        const fileInfoBar = document.getElementById('file-info-bar');
+        const selectedFileNameSpan = document.getElementById('selected-file-name');
+        const clearFileButton = document.getElementById('clear-file-button');
+
+        // Custom Modal Elements
+        const customModalOverlay = document.getElementById('custom-modal-overlay');
+        const customModalClose = document.getElementById('custom-modal-close');
+        const customModalTitle = document.getElementById('custom-modal-title');
+        const customModalBody = document.getElementById('custom-modal-body');
+        const customModalOkButton = document.getElementById('custom-modal-ok-button');
+
+        let chatHistory = [];
+        let currentSubject = "umum"; // Default subject
+        let selectedFile = null; // To store the file object for upload
+
+        const API_KEY = ""; // Canvas will automatically provide the API key at runtime
+
+        const subjects = [
+            "Matematika", "Ilmu Pengetahuan Alam (IPA)", "Ilmu Pengetahuan Sosial (IPS)",
+            "Bahasa Indonesia", "Bahasa Inggris", "Seni Budaya", "Pendidikan Jasmani",
+            "Pendidikan Agama", "Informatika", "Kewarganegaraan", "Biologi",
+            "Fisika", "Kimia", "Sejarah", "Geografi", "Ekonomi", "Sosiologi", "Antropologi",
+            "Pendidikan Pancasila", "Bahasa Arab", "Bahasa Mandarin", "Bahasa Jepang",
+            "Sastra Indonesia", "Sastra Inggris", "Geologi", "Astronomi", "Statistika",
+            "Psikologi", "Hukum", "Kedokteran", "Arsitektur", "Teknik Mesin", "Teknik Elektro"
+        ];
+
+        // Function to show custom modal
+        function showCustomModal(title, message) {
+            customModalTitle.textContent = title;
+            customModalBody.textContent = message;
+            customModalOverlay.style.display = 'flex';
+        }
+
+        // Event listeners for custom modal
+        customModalClose.addEventListener('click', () => {
+            customModalOverlay.style.display = 'none';
+        });
+        customModalOkButton.addEventListener('click', () => {
+            customModalOverlay.style.display = 'none';
+        });
+        overlay.addEventListener('click', () => {
+            if (subjectPopup.style.display === 'block') {
+                subjectPopup.style.display = 'none';
+                overlay.style.display = 'none';
+            }
+        });
+
+
+        // Function to display messages in the chat
+        function displayMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message-bubble');
+            if (sender === 'user') {
+                messageDiv.classList.add('user-message');
+            } else {
+                messageDiv.classList.add('bot-message');
+            }
+            messageDiv.textContent = text;
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight; // Scroll to bottom
+        }
+
+        // Function to call Gemini API for text input
+        async function getGeminiResponse(userMessage) {
+            loadingIndicator.style.display = 'block'; // Show loading indicator
+            let prompt = `Anda adalah seorang guru multi-pelajaran yang berpengetahuan luas dan sabar. Tugas Anda adalah membantu siswa belajar berbagai mata pelajaran. Berikan penjelasan yang jelas, ringkas, dan mudah dipahami.
+            `;
+
+            if (currentSubject !== "umum") {
+                prompt += `Saat ini, fokus utama percakapan adalah mata pelajaran ${currentSubject}. Jawablah pertanyaan terkait mata pelajaran ini, namun tetap terbuka untuk mata pelajaran lain jika diminta.`;
+            }
+
+            // Append current user message to history
+            chatHistory.push({ role: "user", parts: [{ text: userMessage }] });
+
+            const payload = {
+                contents: chatHistory,
+                generationConfig: {
+                    // You can add more generation configurations here if needed
+                }
+            };
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+
+            let responseText = "Maaf, terjadi kesalahan. Silakan coba lagi.";
+            let retryCount = 0;
+            const maxRetries = 5;
+            const baseDelay = 1000; // 1 second
+
+            while (retryCount < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429) { // Too Many Requests
+                            const delay = baseDelay * Math.pow(2, retryCount);
+                            console.warn(`Rate limit hit. Retrying in ${delay}ms...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            retryCount++;
+                            continue; // Try again
+                        } else {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                    }
+
+                    const result = await response.json();
+
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        responseText = result.candidates[0].content.parts[0].text;
+                    } else {
+                        responseText = "Maaf, saya tidak dapat menghasilkan respons. Mungkin ada masalah dengan format respons.";
+                    }
+                    break; // Success, exit loop
+                } catch (error) {
+                    console.error('Error calling Gemini API:', error);
+                    responseText = "Maaf, terjadi masalah saat menghubungi server. Silakan coba lagi nanti.";
+                    break; // Exit loop on network or parsing error
+                }
+            }
+            loadingIndicator.style.display = 'none'; // Hide loading indicator
+
+            // Append bot response to history
+            chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+            displayMessage(responseText, 'bot');
+        }
+
+        // New function to process and send files to Gemini API
+        async function processFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = async (e) => {
+                    let parts = [];
+                    let promptText = "";
+
+                    if (file.type.startsWith('image/')) {
+                        const base64ImageData = e.target.result.split(',')[1];
+                        promptText = `Analisis gambar berikut: ${file.name}. Jelaskan apa yang Anda lihat dan relevansinya jika ada dalam konteks pembelajaran.`;
+                        parts.push({ text: promptText });
+                        parts.push({
+                            inlineData: {
+                                mimeType: file.type,
+                                data: base64ImageData
+                            }
+                        });
+                    } else if (file.type.startsWith('text/')) { // Changed to allow all text types
+                        const fileContent = e.target.result;
+                        promptText = `Analisis teks berikut dari dokumen "${file.name}":\n\n\`\`\`\n${fileContent}\n\`\`\`\n\nJelaskan poin-poin utama, berikan ringkasan, atau jawab pertanyaan terkait kontennya.`;
+                        parts.push({ text: promptText });
+                    } else {
+                        // This case should ideally not be reached if accept attribute is correct
+                        showCustomModal('Tipe File Tidak Didukung', 'Hanya semua jenis file teks dan gambar yang didukung.');
+                        reject('Unsupported file type');
+                        return;
+                    }
+
+                    // Add a placeholder user message for the file upload to history
+                    chatHistory.push({ role: "user", parts: [{ text: `Saya mengunggah file: ${file.name}` }] });
+
+
+                    const payload = { contents: parts }; // Payload specifically for file analysis
+
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+
+                    let responseText = "Maaf, terjadi kesalahan saat menganalisis file Anda.";
+                    let retryCount = 0;
+                    const maxRetries = 5;
+                    const baseDelay = 1000; // 1 second
+
+                    while (retryCount < maxRetries) {
+                        try {
+                            const response = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+
+                            if (!response.ok) {
+                                if (response.status === 429) { // Too Many Requests
+                                    const delay = baseDelay * Math.pow(2, retryCount);
+                                    console.warn(`Rate limit hit. Retrying in ${delay}ms...`);
+                                    await new Promise(resolve => setTimeout(resolve, delay));
+                                    retryCount++;
+                                    continue; // Try again
+                                } else {
+                                    throw new Error(`HTTP error! status: ${response.status}`);
+                                }
+                            }
+
+                            const result = await response.json();
+
+                            if (result.candidates && result.candidates.length > 0 &&
+                                result.candidates[0].content && result.candidates[0].content.parts &&
+                                result.candidates[0].content.parts.length > 0) {
+                                responseText = result.candidates[0].content.parts[0].text;
+                            } else {
+                                responseText = "Maaf, saya tidak dapat menghasilkan respons untuk file ini. Mungkin ada masalah dengan format respons API.";
+                            }
+                            break; // Success, exit loop
+                        } catch (error) {
+                            console.error('Error calling Gemini API for file:', error);
+                            responseText = "Maaf, terjadi masalah saat menghubungi server untuk menganalisis file.";
+                            break; // Exit loop on network or parsing error
+                        }
+                    }
+
+                    chatHistory.push({ role: "model", parts: [{ text: responseText }] });
+                    displayMessage(responseText, 'bot');
+                    resolve(); // Resolve the promise once processing is done
+                };
+
+                reader.onerror = (error) => {
+                    console.error("File reading error:", error);
+                    reject(error);
+                };
+
+                // Read the file based on its type
+                if (file.type.startsWith('image/')) {
+                    reader.readAsDataURL(file); // For images, read as base64
+                } else if (file.type.startsWith('text/')) { // Changed to allow all text types
+                    reader.readAsText(file); // For text, read as text
+                } else {
+                    showCustomModal('Tipe File Tidak Didukung', 'Hanya semua jenis file teks dan gambar yang didukung.');
+                    reject('Unsupported file type before reading');
+                }
+            });
+        }
+
+
+        // Send message function - now handles both text and file uploads
+        async function sendMessage() {
+            const userMessage = chatInput.value.trim();
+
+            if (userMessage === '' && !selectedFile) {
+                showCustomModal('Pesan Kosong', 'Harap masukkan pesan atau unggah file Anda sebelum mengirim.');
+                return;
+            }
+
+            if (selectedFile) {
+                displayMessage(`Mengunggah file: ${selectedFile.name}`, 'user');
+                loadingIndicator.style.display = 'block';
+                try {
+                    await processFile(selectedFile);
+                } catch (error) {
+                    console.error("Error processing file:", error);
+                    showCustomModal('Gagal Memproses File', 'Terjadi kesalahan saat memproses file Anda. Silakan coba lagi.');
+                    displayMessage("Maaf, saya tidak dapat memproses file ini.", 'bot');
+                } finally {
+                    loadingIndicator.style.display = 'none';
+                    // Clear the file selection after sending
+                    selectedFile = null;
+                    fileInput.value = ''; // Clear the actual file input value
+                    selectedFileNameSpan.textContent = '';
+                    fileInfoBar.classList.add('hidden');
+                    chatInput.placeholder = 'Ketik pesan Anda...';
+                }
+            } else if (userMessage !== '') {
+                displayMessage(userMessage, 'user');
+                chatInput.value = ''; // Clear input field
+                await getGeminiResponse(userMessage);
+            }
+        }
+
+        // Event listener for Send button
+        sendButton.addEventListener('click', sendMessage);
+
+        // Event listener for Enter key in input field
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Event listener for file upload button
+        fileUploadButton.addEventListener('click', () => {
+            fileInput.click(); // Trigger the hidden file input
+        });
+
+        // Event listener for file input change
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                // Check file size (e.g., limit to 5MB)
+                const fileSizeLimit = 5 * 1024 * 1024; // 5 MB
+                if (file.size > fileSizeLimit) {
+                    showCustomModal('Ukuran File Terlalu Besar', 'Ukuran file maksimum adalah 5MB.');
+                    fileInput.value = ''; // Clear selection
+                    selectedFile = null;
+                    fileInfoBar.classList.add('hidden');
+                    return;
+                }
+
+                // Check file type more robustly using startsWith for broader categories
+                if (!file.type.startsWith('image/') && !file.type.startsWith('text/')) {
+                    showCustomModal('Tipe File Tidak Didukung', 'Hanya semua jenis file teks dan gambar yang didukung.');
+                    fileInput.value = ''; // Clear selection
+                    selectedFile = null;
+                    fileInfoBar.classList.add('hidden');
+                    return;
+                }
+
+
+                selectedFile = file;
+                selectedFileNameSpan.textContent = file.name;
+                fileInfoBar.classList.remove('hidden');
+                chatInput.placeholder = `Tekan kirim untuk mengirim ${file.name} atau ketik pesan Anda...`;
+            } else {
+                selectedFile = null;
+                selectedFileNameSpan.textContent = '';
+                fileInfoBar.classList.add('hidden');
+                chatInput.placeholder = 'Ketik pesan Anda...';
+            }
+        });
+
+        // Event listener to clear selected file
+        clearFileButton.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = ''; // Clear the input so same file can be selected again
+            selectedFileNameSpan.textContent = '';
+            fileInfoBar.classList.add('hidden');
+            chatInput.placeholder = 'Ketik pesan Anda...';
+        });
+
+
+        // Populate subject list and add click handlers
+        function populateSubjectList() {
+            subjectList.innerHTML = ''; // Clear existing list
+            subjects.forEach(subject => {
+                const subjectItem = document.createElement('div');
+                subjectItem.classList.add('subject-item');
+                subjectItem.textContent = subject;
+                subjectItem.addEventListener('click', async () => {
+                    currentSubject = subject;
+                    displayMessage(`Baik, kita akan fokus pada pelajaran ${subject}. Apa yang ingin Anda pelajari tentang ${subject}?`, 'bot');
+                    subjectPopup.style.display = 'none';
+                    overlay.style.display = 'none';
+                    // Optionally send a message to the bot about subject change
+                    await getGeminiResponse(`Saya memilih mata pelajaran ${subject}.`);
+                });
+                subjectList.appendChild(subjectItem);
+            });
+        }
+
+        // Event listener for Lesson button
+        lessonButton.addEventListener('click', () => {
+            populateSubjectList(); // Re-populate to ensure fresh list
+            subjectPopup.style.display = 'block';
+            overlay.style.display = 'block';
+        });
+
+        // Initialize chat history with the system prompt for the persona
+        chatHistory = [
+            {
+                role: "user",
+                parts: [
+                    {
+                        text: "Dari sekarang, Anda adalah seorang guru multi-pelajaran yang berpengetahuan luas dan sabar. Tugas Anda adalah membantu siswa belajar berbagai mata pelajaran. Berikan penjelasan yang jelas, ringkas, dan mudah dipahami. Jawablah semua pertanyaan siswa dengan sikap yang mendukung dan mendidik. Anda juga dapat menganalisis teks dari file yang diunggah dan gambar, memberikan wawasan atau ringkasan berdasarkan kontennya. Pastikan Anda menerima semua jenis file teks dan gambar (misalnya, image/png, image/jpeg, text/plain, text/html, dll.)."
+                    }
+                ]
+            },
+            {
+                role: "model",
+                parts: [
+                    {
+                        text: "Siap! Saya akan melakukan yang terbaik untuk membimbing Anda melalui perjalanan belajar. Saya di sini untuk membantu Anda memahami konsep-konsep, menjawab pertanyaan, dan membuat belajar menjadi pengalaman yang menyenangkan. Anda sekarang juga bisa mengunggah **semua jenis file teks** (seperti .txt, .html, .css) atau **gambar** (seperti .png, .jpeg, .gif, .svg), dan saya akan berusaha menganalisisnya untuk Anda. Jangan ragu untuk bertanya apa pun yang ada di pikiran Anda, dari mata pelajaran apa pun."
+                    }
+                ]
+            }
+        ];
+    </script>
+</body>
+</html>
